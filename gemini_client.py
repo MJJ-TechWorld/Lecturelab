@@ -1,0 +1,62 @@
+from google import genai
+import os
+import json
+import time
+from dotenv import load_dotenv
+from config import MODEL
+from helpers import youtube_id 
+from config import NOTES_PROMPT
+
+def get_client():
+    load_dotenv()
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        return None
+    else:
+        return genai.Client(api_key=api_key)
+
+def video_part(youtube_link):
+    video_id = youtube_id(youtube_link)
+    if video_id is None:
+        return None
+    else:
+        return {"type": "video" ,"uri": str(youtube_link)}
+
+def call_gemini(client, contents, log, step, schema=None):
+    start = time.time()
+    client = genai.Client()
+
+    if schema is None:
+        interaction = client.interactions.create(
+        model=MODEL,
+        input=contents)
+        result = interaction.output_text
+    else:
+        interaction = client.interactions.create(
+        model=MODEL,
+        input=contents,
+        response_format={
+        "type": "text",
+        "mime_type": "application/json",
+        "schema": schema})
+        result = json.loads(interaction.output_text)
+
+    seconds = round(time.time() - start, 2)
+
+    log.append({"step": step, "seconds" : seconds, 
+    "input_tokens" : interaction.usage.total_input_tokens,
+    "output_tokens": interaction.usage.total_output_tokens})
+
+    return result
+
+def extract_notes(client, youtube_link, level, language, log):
+    prompt = NOTES_PROMPT.format(level=level, language=language)
+    input_list=[video_part(youtube_link),{"type" : "text", "text" : prompt}]
+
+    return call_gemini(client, input_list, log, "notes", NOTES_SCHEMA)
+
+def make_flashcards(client, notes, count, language, log):
+    pass
+
+def make_quiz(client, notes, count, language, log):
+    pass
