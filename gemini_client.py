@@ -5,7 +5,7 @@ import time
 from dotenv import load_dotenv
 from config import MODEL
 from helpers import youtube_id 
-from config import NOTES_PROMPT
+from config import *
 
 def get_client():
     load_dotenv()
@@ -56,7 +56,15 @@ def extract_notes(client, youtube_link, level, language, log):
     return call_gemini(client, input_list, log, "notes", NOTES_SCHEMA)
 
 def make_flashcards(client, notes, count, language, log):
-    pass
+    notes_text = json.dumps(notes)
+    prompt = FLASHCARD_PROMPT.format(count=count, language=language, notes=notes_text)
+    result = call_gemini(client,prompt, log, "flashcards", FLASHCARD_SCHEMA)
+
+    return result["cards"]
 
 def make_quiz(client, notes, count, language, log):
-    pass
+    notes_text = json.dumps(notes)
+    prompt = QUIZ_PROMPT.format(count=count, language=language, notes=notes_text)
+    result = call_gemini(client,prompt, log, "quiz", QUIZ_SCHEMA)
+
+    return result["questions"]
