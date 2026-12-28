@@ -1,3 +1,5 @@
+from curses import raw
+
 import streamlit as st
 from config import *
 from gemini_client import *
@@ -36,7 +38,6 @@ def reset_state():
 def show_input_screen(client,level, language):
 
     link = st.text_input("Paste YouTube link here")
-
     left, center, right = st.columns([1, 1, 1])
     with center:
         if st.button("Build Study Kit", type="primary", icon="🛠️", use_container_width=True, help="Paste a public YouTube link. Processing can take a minute."):
@@ -58,51 +59,6 @@ def show_input_screen(client,level, language):
         return "API key missing. Add GEMINI_API_KEY to your .env file."
     if client is None:
         return "That doesn't look like a YouTube video link."
-
-st.set_page_config(
-    page_title="lecturelab",
-    page_icon="🎓",
-    layout="wide"
-)
-
-init_state()
-client = get_client()
-
-st.title(" :violet[Welcome to] :red[Lecture]:green[Lab] 🎓")
-st.markdown("---")
-
-st.write(":orange[LectureLab transforms any YouTube lecture into a vivid, interactive study kit, complete with chapter-by-chapter insights, luminous flashcards, and a self-grading quiz that makes learning unforgettable. It's an exquisitely intelligent tutor that turns hours of passive viewing into lasting, actionable mastery.]")
-
-st.sidebar.title("Settings")
-language = st.sidebar.selectbox("Select Language", LANGUAGES)
-level = st.sidebar.selectbox("Select Level", LEVELS)
-flashcard = st.sidebar.slider("Flashcards", min_value=5, max_value=20, value= 10)
-quiz = st.sidebar.slider("Quiz questions",min_value=3, max_value=15, value=5)
-if st.sidebar.button("New video", type="primary", icon="▶️", use_container_width=True):
-    reset_state()
-
-st.space()
-st.space()
-
-if st.session_state.notes is None:
-    show_input_screen(client, level, language)
-
-# What the user sees:
-# • A Generate flashcards button, until cards exist
-# • One card at a time in a box, with Card 3 of 10 · QUESTION (or ANSWER) above it
-# • Two buttons in a row:
-# Button What it does
-# Flip switches between front and back
-# Next goes to the next card, showing its front
-# Steps:
-# 1. If cards is None, show the Generate button. On click, call make_flashcards(), store the list, and
-# rerun
-# 2. Pick the card with cards[card_pos % len(cards)], so after the last card it loops back to the
-# first
-# 3. Show the front or back depending on flipped
-# 4. Next adds 1 to card_pos and sets flipped back to False
-# TIP
-# Use st.columns(2) for the button row, and give each button an on_click function
 
 def show_flashcards_tab(client, count, language):
     if st.session_state.cards is None:
@@ -142,143 +98,76 @@ def show_flashcards_tab(client, count, language):
             st.session_state.flipped = False
             st.rerun()
 
-
-import streamlit as st
-
-def make_quiz():
-    # Replace this function with your own quiz generator (e.g. an AI call) later.
-    return [
-        {"q": "What is the SI unit of force?",
-         "opts": ["Joule", "Newton", "Watt", "Pascal"],
-         "a": "Newton",
-         "exp": "Force is measured in newtons (N), where 1 N = 1 kg·m/s²."},
-        {"q": "What is Ohm's law?",
-         "opts": ["V = I × R", "F = m × a", "P = V × I", "E = m × c²"],
-         "a": "V = I × R",
-         "exp": "Ohm's law states that voltage equals current times resistance."},
-        {"q": "What is a semiconductor?",
-         "opts": ["A perfect conductor", "A material between conductor and insulator",
-                  "A perfect insulator", "A vacuum tube"],
-         "a": "A material between conductor and insulator",
-         "exp": "Its conductivity lies between metals and insulators, and it can be controlled by doping."},
-        {"q": "Which component stores electrical charge?",
-         "opts": ["Resistor", "Capacitor", "Inductor", "Diode"],
-         "a": "Capacitor",
-         "exp": "A capacitor stores charge between two conductive plates separated by an insulator."},
-        {"q": "What does a BJT amplify?",
-         "opts": ["Voltage or current", "Frequency only", "Temperature", "Light"],
-         "a": "Voltage or current",
-         "exp": "A bipolar junction transistor amplifies voltage or current using a small input signal."},
-    ]
-
-
-st.title(":blue[Quiz] :material/quiz:")
-
-if st.session_state.quiz is None:
-    if st.button("Generate quiz", type="primary", icon=":material/auto_awesome:"):
-        st.session_state.quiz = make_quiz()
-        st.rerun()
-
-else:
-    quiz = st.session_state.quiz
-
-    if not st.session_state.submitted:
-        with st.form("quiz_form"):
-            for i, item in enumerate(quiz):
-                st.markdown(f"**{i + 1}. {item['q']}**")
-                st.radio("Choose one", item["opts"], index=None,
-                         key=f"q{i}", label_visibility="collapsed")
-            if st.form_submit_button("Submit answers", type="primary", icon=":material/check:"):
-                st.session_state.submitted = True
-                st.rerun()
-
-    else:
-        score = 0
-        for i, item in enumerate(quiz):
-            answer = st.session_state.get(f"q{i}")
-            correct = answer == item["a"]
-            score += correct
-
-            st.markdown(f"**{i + 1}. {item['q']}**")
-            if correct:
-                st.success(f"✅ Correct: {answer}")
-            else:
-                st.error(f"❌ Your answer: {answer or 'No answer'}")
-                st.write(f"Correct answer: **{item['a']}**")
-            st.caption(item["exp"])
-
-        percent = round(score / len(quiz) * 100)
-        st.subheader(f"Score: {score} / {len(quiz)} · {percent}%")
-
-        if st.button("Retake quiz", icon=":material/restart_alt:"):
-            st.session_state.quiz = None
-            st.session_state.submitted = False
-            for i in range(len(quiz)):
-                st.session_state.pop(f"q{i}", None)
-            st.rerun()
-
 def show_quiz_tab(client, count, language):
+    
     st.title(":blue[Quiz] :material/quiz:")
 
     if st.session_state.quiz is None:
         if st.button("Generate quiz", type="primary", icon=":material/auto_awesome:"):
-            quiz = make_quiz()
-            st.session_state.quiz = validate_quiz(quiz)[0]
-            st.session_state.quiz_problems = validate_quiz(quiz)[1]
-            if st.session_state.quiz_problems:
-                st.warning(f"{len(st.session_state.quiz_problems)} questions were dropped due to some reasons.")
+            with st.spinner("Generating quiz, please wait..."):
+
+                raw = make_quiz(client, st.session_state.notes, count, language, st.session_state.log)
+                # qn_list = len(raw)
+                # qn_list = list(range(1, qn_list + 1))
+                quiz, st.session_state.quiz_problems = validate_quiz(raw)
+                st.session_state.quiz = quiz
+
             st.rerun()
 
     else:
         quiz = st.session_state.quiz
-        score = 0
-        for i, item in enumerate(quiz):
-            answer = st.session_state.get(f"q{i}")
-            result = grade_quiz([item], [answer])
-            score += result[0]
+        # qn_list = list(range(1, len(st.session_state.quiz) + 1))
+    
+        if not st.session_state.quiz_submitted:
+            if st.session_state.quiz_problems:
+                st.warning(f"{len(st.session_state.quiz_problems)} questions were dropped due to some reasons.")
+                for problem in st.session_state.quiz_problems:
+                    st.write(problem)
+                    # qn_list.remove(int(problem.split(":")[0].strip()[1:].strip()))
+            with st.form("quiz_form"):
+                for i,item in enumerate(quiz):
+                    st.markdown(f"**{i + 1}. {item['question']}**")
+                    st.radio("Choose one", item['options'], index=None, key=f"q_{i}")
+                if st.form_submit_button("Submit answers", type="primary", icon=":material/check:"):
+                    st.session_state.quiz_submitted = True
+                    st.rerun()
 
-            st.markdown(f"**{i + 1}. {item['q']}**")
-            if correct:
-                st.success(f"✅ Correct: {answer}")
-            else:
-                st.error(f"❌ Your answer: {answer or 'No answer'}")
-                st.write(f"Correct answer: **{grade_quiz([item],[answer])[0]}**")
-            st.caption(item["exp"])
+        else:
+            questions = quiz
+            answers = []
+            for i, item in enumerate(quiz):
+                key = f"q_{i}"
+                answers.append(st.session_state.get(key))
 
-        percent = round(score / len(quiz) * 100)
-        st.subheader(f"Score: {score} / {len(quiz)} · {percent}%")
+            results = grade_quiz(questions,answers)
+            
+            total = len(quiz)
 
-        if st.button("Retake quiz", icon=":material/restart_alt:"):
-            st.session_state.quiz = None
-            st.session_state.submitted = False
-            for i in range(len(quiz)):
-                st.session_state.pop(f"q{i}", None)
-            st.rerun()
-    return [[{"question": "2 + 2 = ?", "options": ["3", "4", "5", "22"],
- "correct_index": 1, "explanation": "Basic maths"}]
-        {"q": "What is the SI unit of force?",
-         "opts": ["Joule", "Newton", "Watt", "Pascal"],
-         "a": "Newton",
-         "exp": "Force is measured in newtons (N), where 1 N = 1 kg·m/s²."},
-        {"q": "What is Ohm's law?",
-         "opts": ["V = I × R", "F = m × a", "P = V × I", "E = m × c²"],
-         "a": "V = I × R",
-         "exp": "Ohm's law states that voltage equals current times resistance."},
-        {"q": "What is a semiconductor?",
-         "opts": ["A perfect conductor", "A material between conductor and insulator",
-                  "A perfect insulator", "A vacuum tube"],
-         "a": "A material between conductor and insulator",
-         "exp": "Its conductivity lies between metals and insulators, and it can be controlled by doping."},
-        {"q": "Which component stores electrical charge?",
-         "opts": ["Resistor", "Capacitor", "Inductor", "Diode"],
-         "a": "Capacitor",
-         "exp": "A capacitor stores charge between two conductive plates separated by an insulator."},
-        {"q": "What does a BJT amplify?",
-         "opts": ["Voltage or current", "Frequency only", "Temperature", "Light"],
-         "a": "Voltage or current",
-         "exp": "A bipolar junction transistor amplifies voltage or current using a small input signal."},
-    ]
+            # for qn,q,result in zip(qn_list,quiz,results[1]):
+            for (qn,q) ,result in zip(enumerate(quiz, start=1),results[1]):
+                if result["chosen"] is None:
+                    st.warning(f"Q{qn}: No answer provided.")
+                    st.write(f"Correct answer: **{result['correct']}**")
+                    st.caption(f"Explanation: {q['explanation']}")
+                elif result["is_correct"]:
+                    st.success(f"Q{qn}:✅ Correct. Answer: {result['correct']}")
+                else:
+                    st.error(f"Q{qn}:❌ Wrong. You chose {result['chosen']}.")
+                    st.write(f"Correct answer: **{result['correct']}**")
+                    st.caption(f"Explanation: {q['explanation']}")
 
+            score = results[0]
+            percent = round(score / total * 100)
+            st.metric("Score", f"{score} / {total}", f"{percent}%", delta_color="off")
+
+            if st.button("Retake quiz", icon=":material/restart_alt:"):
+                st.session_state.quiz = None
+                st.session_state.quiz_submitted = False
+                st.session_state.quiz_problems = []
+                for i in range(len(quiz)):
+                    st.session_state.pop(f"q_{i}", None)
+                st.rerun()
+#=======================================================================================
 
 def show_usage_tab():
     log = st.session_state.get("log", [])
@@ -294,4 +183,32 @@ def show_usage_tab():
     c2.metric("Total tokens", totals["tokens"])
     c3.metric("Total time (s)", round(totals["seconds"], 2))
 
-    st.dataframe(log, width="stretch")
+#----------------------------------------------------------
+st.set_page_config(
+    page_title="lecturelab",
+    page_icon="🎓",
+    layout="wide"
+)
+
+init_state()
+client = get_client()
+
+st.title(" :violet[Welcome to] :red[Lecture]:green[Lab] 🎓")
+st.markdown("---")
+
+st.write(":orange[LectureLab transforms any YouTube lecture into a vivid, interactive study kit, complete with chapter-by-chapter insights, luminous flashcards, and a self-grading quiz that makes learning unforgettable. It's an exquisitely intelligent tutor that turns hours of passive viewing into lasting, actionable mastery.]")
+
+st.sidebar.title("Settings")
+language = st.sidebar.selectbox("Select Language", LANGUAGES)
+level = st.sidebar.selectbox("Select Level", LEVELS)
+flashcard_count = st.sidebar.slider("Flashcards", min_value=5, max_value=20, value= 10)
+quiz_count = st.sidebar.slider("Quiz questions",min_value=3, max_value=15, value=5)
+if st.sidebar.button("New video", type="primary", icon="▶️", use_container_width=True):
+    reset_state()
+
+st.space()
+st.space()
+
+if st.session_state.notes is None:
+    show_input_screen(client, level, language)
+    st.dataframe(st.session_state.log, width="stretch")

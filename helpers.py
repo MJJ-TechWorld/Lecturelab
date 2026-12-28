@@ -7,39 +7,36 @@ def youtube_id(url):
             if len(video_id) == 11:
                 return video_id
             return None
-        
     return None
 
 def validate_quiz(questions):
     good_questions = []
     problems = []
+    question_number = 0
 
     for question in questions:
-        for question in range(len(questions)):
-            question_number = questions.index(question) + 1
-            correct_options = set()
+        question_number = question_number + 1
 
-            for option in question["options"]:
-                correct_options.add(option.lower().strip())
+        correct_options = set()
+        for option in question["options"]:
+            correct_options.add(option.lower().strip())
             
-            if len(question["options"]) != 4:
-                problems.append(f"Q{question_number}: has options {len(question['options'])} (expected 4).")
-                continue
+        if len(question["options"]) != 4:
+            problems.append(f"Q{question_number}: has options {len(question['options'])} (expected 4).")
+            continue
 
-            elif not question["correct_index"] >=0 and question["correct_index"] <= 3:
-                problems.append(f"Q{question_number}: correct_index {question['correct_index']} is out of range.")
-                continue
+        elif question["correct_index"] <0 or question["correct_index"] > 3:
+            problems.append(f"Q{question_number}: correct_index {question['correct_index']} is out of range.")
+            continue
 
-            elif len(correct_options) != 4:
-                problems.append(f"Q{question_number}: duplicate options.")
-                continue
+        elif len(correct_options) != 4:
+            problems.append(f"Q{question_number}: duplicate options.")
+            continue
+        else:
+            good_questions.append(question)
 
-            else:
-                good_questions.append(question)
+    return good_questions, problems
 
-            return good_questions, problems
-
-        
 def grade_quiz(questions, answers):
     score = 0
     results = []
