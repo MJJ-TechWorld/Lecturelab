@@ -61,13 +61,13 @@ def friendly_error(error):
     error2 = ["private","unlisted","permission","not found","400"]
 
     for word in error1:
-        if word in error1:
+        if word in text:
             return "Too many requests. Wait a minute and try again."
     for word in error2:
-        if word in error2:
+        if word in text:
             return "Couldn't read this video. Make sure it's a public YouTube video."
     
-    return f"Something went wrong: {text}"
+    return f"Something went wrong: {error}"
     
 def summarize_log(log):
     total_call = len(log)

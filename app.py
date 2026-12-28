@@ -31,7 +31,7 @@ def reset_state():
                 st.session_state[key] = value.copy()           
             else :
                 st.session_state[key] = value
-    for key in list(st.session_state.keys):
+    for key in list(st.session_state.keys()):
         if key.startswith("q_"):
             del st.session_state[key]
     st.rerun()
@@ -67,6 +67,7 @@ def show_flashcards_tab(client, count, language):
                 try:
                     cards = make_flashcards(client, st.session_state.notes, count, language, st.session_state.log)
                     st.session_state.cards = cards
+                    return
                 except Exception as e:
                     st.error(friendly_error(e))
                     return
