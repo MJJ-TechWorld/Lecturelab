@@ -61,14 +61,9 @@ def show_input_screen(client,level, language):
                 st.error(friendly_error(e))
             st.rerun()
 
-    if client is None:
-        return "API key missing. Add GEMINI_API_KEY to your .env file."
-    if client is None:
-        return "That doesn't look like a YouTube video link."
-
 def show_flashcards_tab(client, count, language):
     if st.session_state.cards is None:
-        if st.button("Generate flashcards", type="primary", icon=":material/school:", use_container_width=True):
+        if st.button("Generate flashcards", type="primary", icon=":material/school:", width="stretch"):
             with st.spinner("Generating flashcards..."):
                 try:
                     cards = make_flashcards(client, st.session_state.notes, count, language, st.session_state.log)
@@ -114,7 +109,6 @@ def show_flashcards_tab(client, count, language):
 def show_quiz_tab(client, count, language):
     
     st.title(":blue[Quiz] :material/quiz:")
-
     if st.session_state.quiz is None:
         if st.button("Generate quiz", type="primary", icon=":material/auto_awesome:"):
             quiz, problems = None, []
