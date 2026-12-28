@@ -67,7 +67,7 @@ def show_flashcards_tab(client, count, language):
                 try:
                     cards = make_flashcards(client, st.session_state.notes, count, language, st.session_state.log)
                     st.session_state.cards = cards
-                    return
+                    st.rerun()
                 except Exception as e:
                     st.error(friendly_error(e))
                     return
@@ -78,6 +78,8 @@ def show_flashcards_tab(client, count, language):
     if "flipped" not in st.session_state:
         st.session_state.flipped = False
 
+    if st.session_state.cards is None:
+        return
     total = len(st.session_state.cards)
     card = st.session_state.cards[st.session_state.card_pos % total]
     if st.session_state.flipped:
