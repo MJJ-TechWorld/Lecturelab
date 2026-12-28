@@ -1,9 +1,12 @@
+import re
+
+
 def youtube_id(url):
     url =  url.strip()
     markers = ["watch?v=", "youtu.be/", "/shorts/"]
     for marker in markers:
         if marker in url:
-            video_id = url.split(marker)[-1][0:11]
+            video_id = url.split(marker)[1][0:11]
             if len(video_id) == 11:
                 return video_id
             return None
@@ -22,15 +25,15 @@ def validate_quiz(questions):
             correct_options.add(option.lower().strip())
             
         if len(question["options"]) != 4:
-            problems.append(f"Q{question_number}: has options {len(question['options'])} (expected 4).")
+            problems.append(f"Q{question_number}: has {len(question['options'])} options (expected 4)")
             continue
 
         elif question["correct_index"] <0 or question["correct_index"] > 3:
-            problems.append(f"Q{question_number}: correct_index {question['correct_index']} is out of range.")
+            problems.append(f"Q{question_number}: correct_index {question['correct_index']} is out of range")
             continue
 
         elif len(correct_options) != 4:
-            problems.append(f"Q{question_number}: duplicate options.")
+            problems.append(f"Q{question_number}: duplicate options")
             continue
         else:
             good_questions.append(question)
@@ -57,14 +60,14 @@ def friendly_error(error):
     error1 = ["429","quota","resource_exhausted"]
     error2 = ["private","unlisted","permission","not found","400"]
 
-    if error in error1:
-        message = "Too many requests. Wait a minute and try again."
-    elif error in error2:
-        message = "Couldn't read this video. Make sure it's a public YouTube video."
-    else:
-        message = f"Something went wrong: {error}"
-
-    return message
+    for word in error1:
+        if error in error1:
+            return "Too many requests. Wait a minute and try again."
+    for word in error2:
+        if error in error2:
+            return "Couldn't read this video. Make sure it's a public YouTube video."
+    
+    return f"Something went wrong: {error}"
     
 def summarize_log(log):
     total_call = len(log)

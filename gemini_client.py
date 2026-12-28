@@ -3,7 +3,6 @@ import os
 import json
 import time
 from dotenv import load_dotenv
-from config import MODEL
 from helpers import youtube_id 
 from config import *
 
@@ -24,7 +23,6 @@ def video_part(youtube_link):
 
 def call_gemini(client, contents, log, step, schema=None):
     start = time.time()
-    client = genai.Client()
 
     if schema is None:
         interaction = client.interactions.create(

@@ -70,14 +70,12 @@ QUIZ_SCHEMA = {
 }
 
 NOTES_PROMPT = '''
-Assume you are a youtube video analyzer.What to analyze : Both what is said and what 
-is shown (slides, code, whiteboard)
-Split the video into different chapters in time order, with real start 
-time as MM:SS or HH:MM:SS depends on you and video length and variety in topic discussed.
+Assume you are a youtube video analyzer.What to analyze : Both what is said and what is shown (slides, code, whiteboard)
+Split the video into different chapters in time order, with real start time as MM:SS, or HH:MM:SS for videos longer than an hour.
 Write 3-6 short key points per chapter summarizing main points in it.
 List key terms with a one-line definition.
 Write for a {level} audience in {language}.
-Include only what is it in video.No irrelevant information.
+Include only what is in video.No irrelevant information.
 '''
 
 FLASHCARD_PROMPT = '''

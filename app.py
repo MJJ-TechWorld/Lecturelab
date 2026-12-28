@@ -1,5 +1,3 @@
-from curses import raw
-
 import streamlit as st
 from config import *
 from gemini_client import *
@@ -29,18 +27,22 @@ def init_state():
 def reset_state():
 
     for key, value in initial_state.items():
-        if type(value) == list: 
-            st.session_state[key] = value.copy()           
-        else :
-            st.session_state[key] = value
-        st.rerun()
+            st.session_state[key] = value.copy()
+            if type(value) == list: 
+                st.session_state[key] = value.copy()           
+            else :
+                st.session_state[key] = value
+    for key in list(st.session_state[key]):
+        if key.startswith("q_"):
+            del st.session_state[key]
+    st.rerun()
 
 def show_input_screen(client,level, language):
 
     link = st.text_input("Paste YouTube link here")
     left, center, right = st.columns([1, 1, 1])
     with center:
-        if st.button("Build Study Kit", type="primary", icon="🛠️", use_container_width=True, help="Paste a public YouTube link. Processing can take a minute."):
+        if st.button("Build Study Kit", type="primary", icon="🛠️", width="stretch", help="Paste a public YouTube link. Processing can take a minute."):
             if client is None:
                 st.error("API key missing. Add GEMINI_API_KEY to your .env file.")
                 return
@@ -50,10 +52,14 @@ def show_input_screen(client,level, language):
                 return
             st.session_state.link = f"https://www.youtube.com/watch?v={ID}"
 
-            with st.spinner("Watching the lecture..."):
-                result = extract_notes(client, st.session_state.link, level, language, st.session_state.log)
-                st.session_state.notes = result
-                st.rerun()
+            try:
+                with st.spinner("Watching the lecture..."):
+                    result = extract_notes(client, st.session_state.link, level, language, st.session_state.log)
+                    st.session_state.notes = result
+            except Exception as e:
+                st.session_state.link = None
+                st.error(friendly_error(e))
+            st.rerun()
 
     if client is None:
         return "API key missing. Add GEMINI_API_KEY to your .env file."
@@ -64,8 +70,11 @@ def show_flashcards_tab(client, count, language):
     if st.session_state.cards is None:
         if st.button("Generate flashcards", type="primary", icon=":material/school:", use_container_width=True):
             with st.spinner("Generating flashcards..."):
-                cards = make_flashcards(client, st.session_state.notes, count, language, st.session_state.log)
-                st.session_state.cards = cards
+                try:
+                    cards = make_flashcards(client, st.session_state.notes, count, language, st.session_state.log)
+                    st.session_state.cards = cards
+                except Exception as e:
+                    st.error(friendly_error(e))
                 st.rerun()
 
     if "card_pos" not in st.session_state:
@@ -75,9 +84,13 @@ def show_flashcards_tab(client, count, language):
 
     total = len(st.session_state.cards)
     card = st.session_state.cards[st.session_state.card_pos % total]
+    if st.session_state.flipped:
+        label = "ANSWER"
+    else:
+        label = "QUESTION"
 
     st.title(":blue[Flashcards]")
-    st.caption(f"Card {st.session_state.card_pos % total + 1} of {total}")
+    st.caption(f"Card {st.session_state.card_pos % total + 1} of {total} . {label}")
 
     with st.container(border=True, height=250):
         if st.session_state.flipped:
@@ -104,15 +117,19 @@ def show_quiz_tab(client, count, language):
 
     if st.session_state.quiz is None:
         if st.button("Generate quiz", type="primary", icon=":material/auto_awesome:"):
+            quiz, problems = None, []
             with st.spinner("Generating quiz, please wait..."):
-
-                raw = make_quiz(client, st.session_state.notes, count, language, st.session_state.log)
+                try:
+                    raw = make_quiz(client, st.session_state.notes, count, language, st.session_state.log)
+                except Exception as e:
+                    st.error(friendly_error(e))
                 # qn_list = len(raw)
                 # qn_list = list(range(1, qn_list + 1))
-                quiz, st.session_state.quiz_problems = validate_quiz(raw)
-                st.session_state.quiz = quiz
 
-            st.rerun()
+            if quiz is not None:
+                st.session_state.quiz = quiz
+                st.session_state.quiz_problems = problems
+                st.rerun()
 
     else:
         quiz = st.session_state.quiz
@@ -176,16 +193,18 @@ def show_usage_tab():
         st.info("No AI calls yet.")
         return
     
-    totals = summarize_log(log)
+    calls, tokens, seconds = summarize_log(log)
 
     c1, c2, c3 = st.columns(3)
-    c1.metric("API calls", totals["calls"])
-    c2.metric("Total tokens", totals["tokens"])
-    c3.metric("Total time (s)", round(totals["seconds"], 2))
+    c1.metric("API calls", calls)
+    c2.metric("Total tokens", tokens)
+    c3.metric("Total time (s)", round(seconds, 2))
+
+    st.dataframe(log, width="stretch")
 
 #----------------------------------------------------------
 st.set_page_config(
-    page_title="lecturelab",
+    page_title="LectureLab",
     page_icon="🎓",
     layout="wide"
 )
@@ -203,7 +222,7 @@ language = st.sidebar.selectbox("Select Language", LANGUAGES)
 level = st.sidebar.selectbox("Select Level", LEVELS)
 flashcard_count = st.sidebar.slider("Flashcards", min_value=5, max_value=20, value= 10)
 quiz_count = st.sidebar.slider("Quiz questions",min_value=3, max_value=15, value=5)
-if st.sidebar.button("New video", type="primary", icon="▶️", use_container_width=True):
+if st.sidebar.button("New video", type="primary", icon="▶️", width="stretch"):
     reset_state()
 
 st.space()
@@ -211,4 +230,19 @@ st.space()
 
 if st.session_state.notes is None:
     show_input_screen(client, level, language)
-    st.dataframe(st.session_state.log, width="stretch")
+else:
+    left,right = st.columns([1,1])
+    with left:
+        st.video(st.session_state.link)
+    with right:
+        st.header(st.session_state.notes["title"])
+        st.header(st.session_state.notes["summary"])
+
+    flash_tab, quiz_tab, usage_tab = st.tabs(["Flashcards", "Quiz", "Usage"])
+    with flash_tab:
+        show_flashcards_tab(client, flashcard_count, language)
+        
+    with quiz_tab:
+        show_quiz_tab(client, quiz_count, language)
+    with usage_tab:
+        show_usage_tab
