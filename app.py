@@ -27,7 +27,7 @@ def init_state():
 def reset_state():
 
     for key, value in initial_state.items():
-            st.session_state[key] = value.copy()
+        
             if type(value) == list: 
                 st.session_state[key] = value.copy()           
             else :
