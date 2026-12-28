@@ -27,12 +27,11 @@ def init_state():
 def reset_state():
 
     for key, value in initial_state.items():
-            st.session_state[key] = value.copy()
-            if type(value) == list: 
+            if type(value) == list:
                 st.session_state[key] = value.copy()           
             else :
                 st.session_state[key] = value
-    for key in list(st.session_state[key]):
+    for key in list(st.session_state.keys):
         if key.startswith("q_"):
             del st.session_state[key]
     st.rerun()
@@ -61,20 +60,16 @@ def show_input_screen(client,level, language):
                 st.error(friendly_error(e))
             st.rerun()
 
-    if client is None:
-        return "API key missing. Add GEMINI_API_KEY to your .env file."
-    if client is None:
-        return "That doesn't look like a YouTube video link."
-
 def show_flashcards_tab(client, count, language):
     if st.session_state.cards is None:
-        if st.button("Generate flashcards", type="primary", icon=":material/school:", use_container_width=True):
+        if st.button("Generate flashcards", type="primary", icon=":material/school:", width="stretch"):
             with st.spinner("Generating flashcards..."):
                 try:
                     cards = make_flashcards(client, st.session_state.notes, count, language, st.session_state.log)
                     st.session_state.cards = cards
                 except Exception as e:
                     st.error(friendly_error(e))
+                    return
                 st.rerun()
 
     if "card_pos" not in st.session_state:
@@ -117,10 +112,12 @@ def show_quiz_tab(client, count, language):
 
     if st.session_state.quiz is None:
         if st.button("Generate quiz", type="primary", icon=":material/auto_awesome:"):
+            raw = None
             quiz, problems = None, []
             with st.spinner("Generating quiz, please wait..."):
                 try:
                     raw = make_quiz(client, st.session_state.notes, count, language, st.session_state.log)
+                    quiz, problems = validate_quiz(raw)
                 except Exception as e:
                     st.error(friendly_error(e))
                 # qn_list = len(raw)
@@ -239,10 +236,10 @@ else:
         st.header(st.session_state.notes["summary"])
 
     flash_tab, quiz_tab, usage_tab = st.tabs(["Flashcards", "Quiz", "Usage"])
+    
     with flash_tab:
         show_flashcards_tab(client, flashcard_count, language)
-        
     with quiz_tab:
         show_quiz_tab(client, quiz_count, language)
     with usage_tab:
-        show_usage_tab
+        show_usage_tab()

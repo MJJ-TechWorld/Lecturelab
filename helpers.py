@@ -56,18 +56,18 @@ def grade_quiz(questions, answers):
     return (score,results) 
 
 def friendly_error(error):
-    error = str(error).lower()
+    text = str(error).lower()
     error1 = ["429","quota","resource_exhausted"]
     error2 = ["private","unlisted","permission","not found","400"]
 
     for word in error1:
-        if error in error1:
+        if word in error1:
             return "Too many requests. Wait a minute and try again."
     for word in error2:
-        if error in error2:
+        if word in error2:
             return "Couldn't read this video. Make sure it's a public YouTube video."
     
-    return f"Something went wrong: {error}"
+    return f"Something went wrong: {text}"
     
 def summarize_log(log):
     total_call = len(log)
