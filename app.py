@@ -27,7 +27,12 @@ def init_state():
 def reset_state():
 
     for key, value in initial_state.items():
+<<<<<<< HEAD
             if type(value) == list:
+=======
+        
+            if type(value) == list: 
+>>>>>>> 769df9baf8b2b6448ef9f7993d4d8a4024b73354
                 st.session_state[key] = value.copy()           
             else :
                 st.session_state[key] = value
@@ -109,7 +114,6 @@ def show_flashcards_tab(client, count, language):
 def show_quiz_tab(client, count, language):
     
     st.title(":blue[Quiz] :material/quiz:")
-
     if st.session_state.quiz is None:
         if st.button("Generate quiz", type="primary", icon=":material/auto_awesome:"):
             raw = None
