@@ -3,23 +3,23 @@ import os
 import json
 import time
 from dotenv import load_dotenv
-from helpers import youtube_id 
 from config import *
+import streamlit as st
 
 def get_client():
     load_dotenv()
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
+        try:
+            api_key = st.secrets.get("GEMINI_API_KEY")
+        except Exception:
+            api_key = None
+    if not api_key:
         return None
-    else:
-        return genai.Client(api_key=api_key)
+    return genai.Client(api_key=api_key)
 
 def video_part(youtube_link):
-    video_id = youtube_id(youtube_link)
-    if video_id is None:
-        return None
-    else:
-        return {"type": "video" ,"uri": str(youtube_link)}
+    return {"type": "video", "uri": str(youtube_link)}
 
 def call_gemini(client, contents, log, step, schema=None):
     start = time.time()
@@ -41,11 +41,13 @@ def call_gemini(client, contents, log, step, schema=None):
 
     seconds = round(time.time() - start, 2)
 
-    log.append({"step": step, "seconds" : seconds, 
-    "input_tokens" : interaction.usage.total_input_tokens,
-    "output_tokens": interaction.usage.total_output_tokens})
-
-    return result
+    usage = getattr(interaction, "usage", None)
+    log.append({
+        "step": step,
+        "seconds": seconds,
+        "input_tokens": getattr(usage, "total_input_tokens", 0) or 0,
+        "output_tokens": getattr(usage, "total_output_tokens", 0) or 0,
+    })
 
 def extract_notes(client, youtube_link, level, language, log):
     prompt = NOTES_PROMPT.format(level=level, language=language)

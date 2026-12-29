@@ -58,20 +58,27 @@ def show_input_screen(client,level, language):
             except Exception as e:
                 st.session_state.link = None
                 st.error(friendly_error(e))
+                return
+
             st.rerun()
 
 def show_flashcards_tab(client, count, language):
     if st.session_state.cards is None:
         if st.button("Generate flashcards", type="primary", icon=":material/school:", width="stretch"):
-            with st.spinner("Generating flashcards..."):
-                try:
-                    cards = make_flashcards(client, st.session_state.notes, count, language, st.session_state.log)
-                    st.session_state.cards = cards
-                    st.rerun()
-                except Exception as e:
-                    st.error(friendly_error(e))
-                    return
-                st.rerun()
+            try:
+                with st.spinner("Generating flashcards..."):
+                    cards = make_flashcards(client, st.session_state.notes, count, language,
+                                            st.session_state.log)
+            except Exception as e:
+                st.error(friendly_error(e))
+                return
+            if not cards:
+                st.error("Gemini returned no flashcards. Please try again.")
+                return
+            st.session_state.cards = cards
+            st.session_state.card_pos = 0
+            st.session_state.flipped = False
+            st.rerun()
 
     if "card_pos" not in st.session_state:
         st.session_state.card_pos = 0
@@ -126,10 +133,12 @@ def show_quiz_tab(client, count, language):
                 # qn_list = len(raw)
                 # qn_list = list(range(1, qn_list + 1))
 
-            if quiz is not None:
-                st.session_state.quiz = quiz
-                st.session_state.quiz_problems = problems
-                st.rerun()
+            if not quiz:
+                st.error("None of the generated questions were usable. Please generate the quiz again.")
+                return
+            st.session_state.quiz = quiz
+            st.session_state.quiz_problems = problems
+            st.rerun()
 
     else:
         quiz = st.session_state.quiz
@@ -144,7 +153,7 @@ def show_quiz_tab(client, count, language):
             with st.form("quiz_form"):
                 for i,item in enumerate(quiz):
                     st.markdown(f"**{i + 1}. {item['question']}**")
-                    st.radio("Choose one", item['options'], index=None, key=f"q_{i}")
+                    st.radio(f"Answer for question {i + 1}", item["options"], index=None, key=f"q_{i}",label_visibility="collapsed")
                 if st.form_submit_button("Submit answers", type="primary", icon=":material/check:"):
                     st.session_state.quiz_submitted = True
                     st.rerun()
@@ -177,13 +186,11 @@ def show_quiz_tab(client, count, language):
             percent = round(score / total * 100)
             st.metric("Score", f"{score} / {total}", f"{percent}%", delta_color="off")
 
-            if st.button("Retake quiz", icon=":material/restart_alt:"):
-                st.session_state.quiz = None
-                st.session_state.quiz_submitted = False
-                st.session_state.quiz_problems = []
-                for i in range(len(quiz)):
-                    st.session_state.pop(f"q_{i}", None)
-                st.rerun()
+    if st.button("Retake quiz", icon=":material/restart_alt:"):
+        st.session_state.quiz_submitted = False
+        for i in range(total):
+            st.session_state.pop(f"q_{i}", None)
+        st.rerun()
 #=======================================================================================
 
 def show_usage_tab():
@@ -236,7 +243,7 @@ else:
         st.video(st.session_state.link)
     with right:
         st.header(st.session_state.notes["title"])
-        st.header(st.session_state.notes["summary"])
+        st.write(st.session_state.notes["summary"])
 
     flash_tab, quiz_tab, usage_tab = st.tabs(["Flashcards", "Quiz", "Usage"])
     
