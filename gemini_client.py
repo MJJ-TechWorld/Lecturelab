@@ -49,6 +49,8 @@ def call_gemini(client, contents, log, step, schema=None):
         "output_tokens": getattr(usage, "total_output_tokens", 0) or 0,
     })
 
+    return result
+
 def extract_notes(client, youtube_link, level, language, log):
     prompt = NOTES_PROMPT.format(level=level, language=language)
     input_list=[video_part(youtube_link),{"type" : "text", "text" : prompt}]

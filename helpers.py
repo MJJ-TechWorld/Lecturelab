@@ -1,6 +1,3 @@
-import re
-
-
 def youtube_id(url):
     url =  url.strip()
     markers = ["watch?v=", "youtu.be/", "/shorts/"]

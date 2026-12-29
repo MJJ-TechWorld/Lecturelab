@@ -95,7 +95,8 @@ def show_flashcards_tab(client, count, language):
         label = "QUESTION"
 
     st.title(":blue[Flashcards]")
-    st.caption(f"Card {st.session_state.card_pos % total + 1} of {total} . {label}")
+    position = st.session_state.card_pos % total
+    st.caption(f"Card {position + 1} of {total} . {label}")
 
     with st.container(border=True, height=250):
         if st.session_state.flipped:
