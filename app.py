@@ -217,6 +217,44 @@ st.set_page_config(
     layout="wide"
 )
 
+st.html("""
+<style>
+/* Dark tech background: navy base, purple and cyan glows, faint circuit grid */
+.stApp {
+    background-color: #070b1f;
+    background-image:
+        radial-gradient(circle at 12% 18%, rgba(168, 85, 247, 0.38), transparent 40%),
+        radial-gradient(circle at 88% 82%, rgba(34, 211, 238, 0.30), transparent 45%),
+        linear-gradient(rgba(96, 165, 250, 0.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(96, 165, 250, 0.07) 1px, transparent 1px);
+    background-size: auto, auto, 40px 40px, 40px 40px;
+}
+/* Transparent top bar so the background shows through */
+header[data-testid="stHeader"] {
+    background: transparent;
+}
+/* Dark sidebar, so its text stays readable */
+section[data-testid="stSidebar"] {
+    background: rgba(7, 11, 31, 0.92);
+}
+/* Light text on the dark background, whichever theme the user picks */
+.stApp, .stApp p, .stApp li, .stApp label, .stApp h1, .stApp h2,
+.stApp h3, .stApp h4, .stApp span {
+    color: #e2e8f0;
+}
+/* Alerts keep dark text, because their backgrounds are light */
+div[data-testid="stAlert"] * {
+    color: #111827 !important;
+}
+/* Cards get a dark glass look with a purple border */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    background: rgba(15, 23, 42, 0.75);
+    border: 1px solid rgba(168, 85, 247, 0.35);
+    border-radius: 12px;
+}
+</style>
+""")
+
 init_state()
 client = get_client()
 
