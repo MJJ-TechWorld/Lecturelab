@@ -1,6 +1,6 @@
 def youtube_id(url):
     url =  url.strip()
-    markers = ["watch?v=", "youtu.be/", "/shorts/", "/live/"]
+    markers = ["watch?v=", "youtu.be/", "/shorts/", "live/"]
     for marker in markers:
         if marker in url:
             video_id = url.split(marker)[1][0:11]
